@@ -71,6 +71,17 @@
       color: var(--text);
     }
 
+    .employee-name-display {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+      background: #f3f4f6;
+      color: var(--text);
+      font-weight: 600;
+    }
+
     input:focus,
     select:focus,
     textarea:focus {
@@ -195,8 +206,8 @@
     <form id="attendanceForm">
       <!-- Tên nhân viên -->
       <div class="form-group">
-        <label for="employeeName">Tên nhân viên *</label>
-        <input type="text" id="employeeName" placeholder="Ví dụ: Nguyễn Văn A" required />
+        <label>Tên nhân viên</label>
+        <div class="employee-name-display" id="employeeNameDisplay"></div>
       </div>
 
       <!-- Ngày chấm -->
@@ -285,10 +296,12 @@
   </div>
 
   <script>
+    const EMPLOYEE_NAME = 'Nguyễn Thành Đô';
+
     const API_URL = 'https://script.google.com/macros/s/AKfycbxMmfUzlR1FEtjAMSRDyhX4sMmB0CvFoA_xN0wVrNcAw1BONpg4FC0sG6SQK_S4cSx9/exec';
     const el = {
       form: document.getElementById('attendanceForm'),
-      employeeName: document.getElementById('employeeName'),
+      employeeNameDisplay: document.getElementById('employeeNameDisplay'),
       workDate: document.getElementById('workDate'),
       loadingDateText: document.getElementById('loadingDateText'),
       customWorkDaysGroup: document.getElementById('customWorkDaysGroup'),
@@ -431,16 +444,11 @@
 
     // API 1: Lấy thông tin ngày chấm công
     async function fetchAttendanceByDate() {
-      const emp = el.employeeName.value.trim();
+      const emp = EMPLOYEE_NAME;
       const dateVal = el.workDate.value;
 
       if (!dateVal) return;
-      if (!emp) {
-        resetToDefaultForm(dateVal);
-        return;
-      }
 
-      localStorage.setItem('attendance_employee_name', emp);
       el.loadingDateText.classList.remove('hidden');
       hideStatus();
 
@@ -471,13 +479,13 @@
       e.preventDefault();
       hideStatus();
 
-      const emp = el.employeeName.value.trim();
+      const emp = EMPLOYEE_NAME;
       const dateVal = el.workDate.value;
       const workType = getSelectedWorkType();
       const workDays = calculateWorkDays();
 
-      if (!emp || !dateVal) {
-        showStatus('error', 'Vui lòng nhập tên nhân viên và ngày chấm.');
+      if (!dateVal) {
+        showStatus('error', 'Vui lòng chọn ngày chấm.');
         return;
       }
 
@@ -485,8 +493,6 @@
         showStatus('error', 'Vui lòng nhập số công hợp lệ cho mục Khác.');
         return;
       }
-
-      localStorage.setItem('attendance_employee_name', emp);
 
       const payload = {
         employee_name: emp,
@@ -542,7 +548,7 @@
     el.workDate.addEventListener('change', fetchAttendanceByDate);
 
     // Đổi tên nhân viên xong -> nếu đã chọn ngày thì tải lại theo tên mới
-    el.employeeName.addEventListener('change', fetchAttendanceByDate);
+    // (đã bỏ vì tên được hardcode)
 
     // Format tiền tệ VNĐ khi người dùng nhập
     el.expenseAmount.addEventListener('input', () => {
@@ -554,17 +560,12 @@
 
     // Khởi tạo khi mở trang
     (async function init() {
-      const savedEmp = localStorage.getItem('attendance_employee_name');
-      if (savedEmp) {
-        el.employeeName.value = savedEmp;
-      }
+      el.employeeNameDisplay.textContent = EMPLOYEE_NAME;
       el.workDate.value = getTodayISO();
       el.expenseAmount.value = formatVND(0);
 
       await loadProjects();
-      if (el.employeeName.value.trim()) {
-        await fetchAttendanceByDate();
-      }
+      await fetchAttendanceByDate();
     })();
   </script>
 </body>
