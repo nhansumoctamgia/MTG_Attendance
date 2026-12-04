@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chấm công</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1a73e8;
+      --primary-hover: #1557b0;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --success-bg: #ecfdf5;
+      --success-text: #065f46;
+      --error-bg: #fef2f2;
+      --error-text: #991b1b;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      font-size: 20px;
+      text-align: center;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    textarea {
+      min-height: 72px;
+      resize: vertical;
+    }
+
+    .radio-group {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .radio-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .radio-item input {
+      margin: 0;
+      width: auto;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+    }
+
+    .checkbox-row label {
+      margin: 0;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .btn-save {
+      width: 100%;
+      padding: 12px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
+    .btn-save:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-save:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .status-banner {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      display: none;
+    }
+
+    .status-banner.success {
+      display: block;
+      background: var(--success-bg);
+      color: var(--success-text);
+    }
+
+    .status-banner.error {
+      display: block;
+      background: var(--error-bg);
+      color: var(--error-text);
+    }
+
+    .loading-tag {
+      font-size: 12px;
+      color: var(--primary);
+      margin-left: 6px;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Chấm công</h1>
+
+    <form id="attendanceForm">
+      <!-- Tên nhân viên -->
+      <div class="form-group">
+        <label for="employeeName">Tên nhân viên *</label>
+        <input type="text" id="employeeName" placeholder="Ví dụ: Nguyễn Văn A" required />
+      </div>
+
+      <!-- Ngày chấm -->
+      <div class="form-group">
+        <label for="workDate">
+          Ngày chấm *
+          <span id="loadingDateText" class="loading-tag hidden">Đang tải dữ liệu ngày...</span>
+        </label>
+        <input type="date" id="workDate" required />
+      </div>
+
+      <!-- Thời gian làm -->
+      <div class="form-group">
+        <label>Thời gian làm *</label>
+        <div class="radio-group" id="workTypeGroup">
+          <label class="radio-item">
+            <input type="radio" name="workType" value="Cả ngày" checked />
+            Cả ngày
+          </label>
+          <label class="radio-item">
+            <input type="radio" name="workType" value="Sáng" />
+            Sáng
+          </label>
+          <label class="radio-item">
+            <input type="radio" name="workType" value="Chiều" />
+            Chiều
+          </label>
+          <label class="radio-item">
+            <input type="radio" name="workType" value="Khác" />
+            Khác
+          </label>
+        </div>
+      </div>
+
+      <!-- Nhập số khi chọn "Khác" -->
+      <div class="form-group hidden" id="customWorkDaysGroup">
+        <label for="customWorkDays">Số công (nhập số khi chọn Khác) *</label>
+        <input type="number" id="customWorkDays" step="0.25" min="0" placeholder="Ví dụ: 0.75 hoặc 1.5" />
+      </div>
+
+      <!-- Số giờ tăng ca -->
+      <div class="form-group">
+        <label for="overtimeHours">Số giờ tăng ca</label>
+        <input type="number" id="overtimeHours" step="0.5" min="0" value="0" />
+      </div>
+
+      <!-- Tên công trình (Dropdown) -->
+      <div class="form-group">
+        <label for="projectName">Tên công trình</label>
+        <select id="projectName">
+          <option value="">-- Đang tải công trình... --</option>
+        </select>
+      </div>
+
+      <!-- Số km xe máy -->
+      <div class="form-group">
+        <label for="motorbikeKm">Số km xe máy</label>
+        <input type="number" id="motorbikeKm" step="0.1" min="0" value="0" />
+      </div>
+
+      <!-- Ngồi xe ô tô (Checkbox) -->
+      <div class="form-group">
+        <div class="checkbox-row" onclick="document.getElementById('carRide').click()">
+          <input type="checkbox" id="carRide" onclick="event.stopPropagation()" />
+          <label for="carRide">Ngồi xe ô tô</label>
+        </div>
+      </div>
+
+      <!-- Số tiền chi hộ (Format VNĐ) -->
+      <div class="form-group">
+        <label for="expenseAmount">Số tiền chi hộ (VNĐ)</label>
+        <input type="text" id="expenseAmount" inputmode="numeric" value="0 ₫" />
+        <div class="hint">Tự động định dạng tiền tệ VNĐ</div>
+      </div>
+
+      <!-- Ghi chú -->
+      <div class="form-group">
+        <label for="note">Ghi chú</label>
+        <textarea id="note" placeholder="Nhập ghi chú nếu có..."></textarea>
+      </div>
+
+      <button type="submit" id="saveBtn" class="btn-save">Save</button>
+
+      <div id="statusBanner" class="status-banner"></div>
+    </form>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxMmfUzlR1FEtjAMSRDyhX4sMmB0CvFoA_xN0wVrNcAw1BONpg4FC0sG6SQK_S4cSx9/exec';
+    const el = {
+      form: document.getElementById('attendanceForm'),
+      employeeName: document.getElementById('employeeName'),
+      workDate: document.getElementById('workDate'),
+      loadingDateText: document.getElementById('loadingDateText'),
+      customWorkDaysGroup: document.getElementById('customWorkDaysGroup'),
+      customWorkDays: document.getElementById('customWorkDays'),
+      overtimeHours: document.getElementById('overtimeHours'),
+      projectName: document.getElementById('projectName'),
+      motorbikeKm: document.getElementById('motorbikeKm'),
+      carRide: document.getElementById('carRide'),
+      expenseAmount: document.getElementById('expenseAmount'),
+      note: document.getElementById('note'),
+      saveBtn: document.getElementById('saveBtn'),
+      statusBanner: document.getElementById('statusBanner')
+    };
+
+    // Lấy ngày hôm nay theo múi giờ máy (YYYY-MM-DD)
+    function getTodayISO() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    // Format số thành tiền tệ VNĐ (VD: 250000 -> "250.000 ₫")
+    function formatVND(num) {
+      const n = Number(num) || 0;
+      return new Intl.NumberFormat('vi-VN').format(n) + ' ₫';
+    }
+
+    // Chuyển chuỗi tiền tệ VNĐ về số nguyên (VD: "250.000 ₫" -> 250000)
+    function parseVND(str) {
+      const digits = String(str || '').replace(/\D/g, '');
+      return digits ? Number(digits) : 0;
+    }
+
+    function showStatus(type, message) {
+      el.statusBanner.className = `status-banner ${type}`;
+      el.statusBanner.textContent = message;
+    }
+
+    function hideStatus() {
+      el.statusBanner.className = 'status-banner';
+      el.statusBanner.textContent = '';
+    }
+
+    function getSelectedWorkType() {
+      const checked = document.querySelector('input[name="workType"]:checked');
+      return checked ? checked.value : 'Cả ngày';
+    }
+
+    function setWorkType(workType, workDays) {
+      const radios = document.querySelectorAll('input[name="workType"]');
+      let matched = false;
+      radios.forEach((r) => {
+        if (r.value === workType) {
+          r.checked = true;
+          matched = true;
+        }
+      });
+      if (!matched) {
+        const otherRadio = document.querySelector('input[name="workType"][value="Khác"]');
+        if (otherRadio) otherRadio.checked = true;
+      }
+
+      const currentType = getSelectedWorkType();
+      if (currentType === 'Khác') {
+        el.customWorkDaysGroup.classList.remove('hidden');
+        el.customWorkDays.value = workDays ?? 0;
+      } else {
+        el.customWorkDaysGroup.classList.add('hidden');
+        el.customWorkDays.value = '';
+      }
+    }
+
+    function calculateWorkDays() {
+      const type = getSelectedWorkType();
+      if (type === 'Cả ngày') return 1;
+      if (type === 'Sáng' || type === 'Chiều') return 0.5;
+      return Number(el.customWorkDays.value) || 0;
+    }
+
+    // Điền giá trị mặc định vào form
+    function resetToDefaultForm(workDateValue) {
+      el.workDate.value = workDateValue;
+      setWorkType('Cả ngày', 1);
+      el.overtimeHours.value = 0;
+      el.projectName.value = el.projectName.options[0]?.value || '';
+      el.motorbikeKm.value = 0;
+      el.carRide.checked = false;
+      el.expenseAmount.value = formatVND(0);
+      el.note.value = '';
+    }
+
+    // Đổ dữ liệu đã có lên form
+    function fillFormWithData(data) {
+      el.workDate.value = data.work_date || el.workDate.value;
+      setWorkType(data.work_type || 'Cả ngày', data.work_days);
+      el.overtimeHours.value = data.overtime_hours ?? 0;
+
+      // Nếu công trình cũ không còn trong danh sách active thì thêm tạm option để vẫn hiển thị đúng
+      if (data.project_name) {
+        const existsOption = Array.from(el.projectName.options).some(
+          (opt) => opt.value === data.project_name
+        );
+        if (!existsOption) {
+          const opt = document.createElement('option');
+          opt.value = data.project_name;
+          opt.textContent = data.project_name;
+          el.projectName.appendChild(opt);
+        }
+        el.projectName.value = data.project_name;
+      } else {
+        el.projectName.value = '';
+      }
+
+      el.motorbikeKm.value = data.motorbike_km ?? 0;
+      el.carRide.checked = Number(data.car_ride) === 1 || data.car_ride === true;
+      el.expenseAmount.value = formatVND(data.expense_amount ?? 0);
+      el.note.value = data.note || '';
+    }
+
+    // Tải danh sách công trình cho dropdown
+    async function loadProjects() {
+      try {
+        const res = await fetch(`${API_URL}?action=getProjects`);
+        const json = await res.json();
+        el.projectName.innerHTML = '<option value="">-- Chọn công trình --</option>';
+        if (json.status === 'success' && Array.isArray(json.data)) {
+          json.data.forEach((name) => {
+            const opt = document.createElement('option');
+            opt.value = name;
+            opt.textContent = name;
+            el.projectName.appendChild(opt);
+          });
+        }
+      } catch (err) {
+        el.projectName.innerHTML = '<option value="">-- Không tải được công trình --</option>';
+      }
+    }
+
+    // API 1: Lấy thông tin ngày chấm công
+    async function fetchAttendanceByDate() {
+      const emp = el.employeeName.value.trim();
+      const dateVal = el.workDate.value;
+
+      if (!dateVal) return;
+      if (!emp) {
+        resetToDefaultForm(dateVal);
+        return;
+      }
+
+      localStorage.setItem('attendance_employee_name', emp);
+      el.loadingDateText.classList.remove('hidden');
+      hideStatus();
+
+      try {
+        const url = `${API_URL}?action=getByDate&employee_name=${encodeURIComponent(emp)}&work_date=${encodeURIComponent(dateVal)}`;
+        const res = await fetch(url);
+        const json = await res.json();
+
+        if (json.status === 'success') {
+          if (json.exists && json.data) {
+            fillFormWithData(json.data);
+            showStatus('success', `Đã tải dữ liệu chấm công ngày ${dateVal}.`);
+          } else {
+            resetToDefaultForm(dateVal);
+          }
+        } else {
+          showStatus('error', json.message || 'Lỗi khi lấy dữ liệu ngày chấm.');
+        }
+      } catch (err) {
+        showStatus('error', 'Không kết nối được API khi tải dữ liệu ngày.');
+      } finally {
+        el.loadingDateText.classList.add('hidden');
+      }
+    }
+
+    // API 2: Gửi dữ liệu form lên lưu
+    async function handleSave(e) {
+      e.preventDefault();
+      hideStatus();
+
+      const emp = el.employeeName.value.trim();
+      const dateVal = el.workDate.value;
+      const workType = getSelectedWorkType();
+      const workDays = calculateWorkDays();
+
+      if (!emp || !dateVal) {
+        showStatus('error', 'Vui lòng nhập tên nhân viên và ngày chấm.');
+        return;
+      }
+
+      if (workType === 'Khác' && (isNaN(workDays) || workDays < 0)) {
+        showStatus('error', 'Vui lòng nhập số công hợp lệ cho mục Khác.');
+        return;
+      }
+
+      localStorage.setItem('attendance_employee_name', emp);
+
+      const payload = {
+        employee_name: emp,
+        work_date: dateVal,
+        work_type: workType,
+        work_days: workDays,
+        overtime_hours: Number(el.overtimeHours.value) || 0,
+        project_name: el.projectName.value,
+        motorbike_km: Number(el.motorbikeKm.value) || 0,
+        car_ride: el.carRide.checked ? 1 : 0,
+        expense_amount: parseVND(el.expenseAmount.value),
+        note: el.note.value.trim()
+      };
+
+      el.saveBtn.disabled = true;
+      el.saveBtn.textContent = 'Đang lưu...';
+
+      try {
+        // Dùng text/plain để tránh CORS preflight khi gọi Google Apps Script
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+
+        if (json.status === 'success') {
+          showStatus('success', json.message || 'Lưu chấm công thành công!');
+        } else {
+          showStatus('error', json.message || 'Lưu thất bại.');
+        }
+      } catch (err) {
+        showStatus('error', 'Lỗi kết nối khi gửi dữ liệu lên API.');
+      } finally {
+        el.saveBtn.disabled = false;
+        el.saveBtn.textContent = 'Save';
+      }
+    }
+
+    // Sự kiện thay đổi "Thời gian làm"
+    document.querySelectorAll('input[name="workType"]').forEach((radio) => {
+      radio.addEventListener('change', () => {
+        if (radio.value === 'Khác') {
+          el.customWorkDaysGroup.classList.remove('hidden');
+          if (!el.customWorkDays.value) el.customWorkDays.value = 0;
+        } else {
+          el.customWorkDaysGroup.classList.add('hidden');
+        }
+      });
+    });
+
+    // Sự kiện đổi ngày -> gọi API 1
+    el.workDate.addEventListener('change', fetchAttendanceByDate);
+
+    // Đổi tên nhân viên xong -> nếu đã chọn ngày thì tải lại theo tên mới
+    el.employeeName.addEventListener('change', fetchAttendanceByDate);
+
+    // Format tiền tệ VNĐ khi người dùng nhập
+    el.expenseAmount.addEventListener('input', () => {
+      const rawNum = parseVND(el.expenseAmount.value);
+      el.expenseAmount.value = formatVND(rawNum);
+    });
+
+    el.form.addEventListener('submit', handleSave);
+
+    // Khởi tạo khi mở trang
+    (async function init() {
+      const savedEmp = localStorage.getItem('attendance_employee_name');
+      if (savedEmp) {
+        el.employeeName.value = savedEmp;
+      }
+      el.workDate.value = getTodayISO();
+      el.expenseAmount.value = formatVND(0);
+
+      await loadProjects();
+      if (el.employeeName.value.trim()) {
+        await fetchAttendanceByDate();
+      }
+    })();
+  </script>
+</body>
+</html>
