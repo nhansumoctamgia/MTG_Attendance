@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chi tiết chấm công tháng</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1a73e8;
+      --primary-hover: #1557b0;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --soft-bg: #f8fafc;
+      --accent-bg: #eff6ff;
+      --error-bg: #fef2f2;
+      --error-text: #991b1b;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    }
+
+    .header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.3;
+    }
+
+    .btn-back {
+      padding: 8px 12px;
+      background: #f3f4f6;
+      color: var(--text);
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      min-height: 36px;
+    }
+
+    .btn-back:active {
+      background: #e5e7eb;
+    }
+
+    .meta-card {
+      background: var(--soft-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .meta-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .meta-value {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .month-badge {
+      background: var(--accent-bg);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      background: var(--soft-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .stat-title {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .stat-num {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .day-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .day-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #fff;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .day-card:active {
+      background: var(--accent-bg);
+      border-color: #93c5fd;
+    }
+
+    .day-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .day-date {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .day-type-pill {
+      font-size: 12px;
+      font-weight: 600;
+      background: #f1f5f9;
+      color: #334155;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .day-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      font-size: 13px;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .day-project {
+      font-size: 13px;
+      color: #374151;
+      margin-bottom: 4px;
+    }
+
+    .day-note {
+      font-size: 13px;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    .state-box {
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .error-box {
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--error-bg);
+      color: var(--error-text);
+      font-size: 14px;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-bar">
+      <h1>Chi tiết tháng</h1>
+      <button type="button" id="backBtn" class="btn-back">← Tổng hợp</button>
+    </div>
+
+    <div class="meta-card">
+      <div>
+        <div class="meta-label">Nhân viên</div>
+        <div class="meta-value" id="employeeNameText">---</div>
+      </div>
+      <div class="month-badge" id="monthYearBadge">--/----</div>
+    </div>
+
+    <div id="summaryStrip" class="summary-strip hidden">
+      <div class="stat-box">
+        <div class="stat-title">Tổng công</div>
+        <div class="stat-num" id="sumWorkDays">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-title">Tổng tăng ca</div>
+        <div class="stat-num" id="sumOvertime">0 giờ</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-title">Xe máy / Ô tô</div>
+        <div class="stat-num" id="sumTransport">0 km · 0 lần</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-title">Tổng chi hộ</div>
+        <div class="stat-num" id="sumExpense">0 ₫</div>
+      </div>
+    </div>
+
+    <div id="loadingBox" class="state-box">Đang tải chi tiết tháng...</div>
+    <div id="errorBox" class="error-box hidden"></div>
+    <div id="emptyBox" class="state-box hidden">Không có dữ liệu chấm công cho tháng này.</div>
+    <div id="dayList" class="day-list hidden"></div>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbz4ndlE46ikacgrWdhT-4PwQPDCh8JwSS_83PgM8LupiphixTDU9FdFMUdYkJGZXz_z/exec';
+
+    const params = new URLSearchParams(window.location.search);
+    const employeeName = (
+      params.get('employee_name') ||
+      localStorage.getItem('attendance_employee_name') ||
+      ''
+    ).trim();
+    const monthYear = (params.get('month_year') || '').trim();
+
+    const el = {
+      backBtn: document.getElementById('backBtn'),
+      employeeNameText: document.getElementById('employeeNameText'),
+      monthYearBadge: document.getElementById('monthYearBadge'),
+      summaryStrip: document.getElementById('summaryStrip'),
+      sumWorkDays: document.getElementById('sumWorkDays'),
+      sumOvertime: document.getElementById('sumOvertime'),
+      sumTransport: document.getElementById('sumTransport'),
+      sumExpense: document.getElementById('sumExpense'),
+      loadingBox: document.getElementById('loadingBox'),
+      errorBox: document.getElementById('errorBox'),
+      emptyBox: document.getElementById('emptyBox'),
+      dayList: document.getElementById('dayList')
+    };
+
+    el.backBtn.addEventListener('click', () => {
+      const yearPart = monthYear.includes('/') ? monthYear.split('/')[1] : '';
+      const target = yearPart
+        ? `summary.html?employee_name=${encodeURIComponent(employeeName)}&year=${encodeURIComponent(yearPart)}`
+        : `summary.html?employee_name=${encodeURIComponent(employeeName)}`;
+      window.location.href = target;
+    });
+
+    function formatNumber(val) {
+      const num = Number(val) || 0;
+      return Number.isInteger(num) ? String(num) : String(Number(num.toFixed(2)));
+    }
+
+    function formatVND(num) {
+      return new Intl.NumberFormat('vi-VN').format(Number(num) || 0) + ' ₫';
+    }
+
+    // Chuyển YYYY-MM-DD -> DD/MM/YYYY (thứ) để dễ đọc trên điện thoại
+    function formatVietnameseDate(dateInput) {
+        if (!dateInput) return '';
+        const raw = String(dateInput).trim();
+        const weekdays = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+
+        // Trường hợp 1: YYYY-MM-DD
+        const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (isoMatch) {
+            const year = Number(isoMatch[1]);
+            const month = Number(isoMatch[2]);
+            const day = Number(isoMatch[3]);
+            const d = new Date(year, month - 1, day);
+            const wd = !isNaN(d.getTime()) ? ` (${weekdays[d.getDay()]})` : '';
+            return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}${wd}`;
+        }
+
+        // Trường hợp 2: Chuỗi ngày giờ như "Fri Dec 04 2026 00:00:00 GMT+0700..."
+        const parsed = new Date(raw);
+        if (!isNaN(parsed.getTime())) {
+            const day = String(parsed.getDate()).padStart(2, '0');
+            const month = String(parsed.getMonth() + 1).padStart(2, '0');
+            const year = parsed.getFullYear();
+            const wd = ` (${weekdays[parsed.getDay()]})`;
+            return `${day}/${month}/${year}${wd}`;
+        }
+
+        return raw;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showError(msg) {
+      el.loadingBox.classList.add('hidden');
+      el.summaryStrip.classList.add('hidden');
+      el.dayList.classList.add('hidden');
+      el.emptyBox.classList.add('hidden');
+      el.errorBox.textContent = msg;
+      el.errorBox.classList.remove('hidden');
+    }
+
+    function renderSummaryStrip(items) {
+      let totalDays = 0;
+      let totalOt = 0;
+      let totalKm = 0;
+      let totalCar = 0;
+      let totalExp = 0;
+
+      items.forEach((it) => {
+        totalDays += Number(it.work_days) || 0;
+        totalOt += Number(it.overtime_hours) || 0;
+        totalKm += Number(it.motorbike_km) || 0;
+        totalCar += Number(it.car_ride) ? 1 : 0;
+        totalExp += Number(it.expense_amount) || 0;
+      });
+
+      el.sumWorkDays.textContent = `${formatNumber(totalDays)} công`;
+      el.sumOvertime.textContent = `${formatNumber(totalOt)} giờ`;
+      el.sumTransport.textContent = `${formatNumber(totalKm)} km · ${totalCar} lần`;
+      el.sumExpense.textContent = formatVND(totalExp);
+      el.summaryStrip.classList.remove('hidden');
+    }
+
+    async function loadMonthlyDetails() {
+      if (!employeeName || !monthYear) {
+        showError('Thiếu thông tin nhân viên hoặc tháng năm.');
+        return;
+      }
+
+      el.loadingBox.classList.remove('hidden');
+      el.errorBox.classList.add('hidden');
+      el.emptyBox.classList.add('hidden');
+      el.dayList.classList.add('hidden');
+      el.summaryStrip.classList.add('hidden');
+      el.dayList.innerHTML = '';
+
+      try {
+        const url = `${API_URL}?action=getMonthlyDetails&employee_name=${encodeURIComponent(employeeName)}&month_year=${encodeURIComponent(monthYear)}`;
+        const res = await fetch(url, { method: 'GET' });
+        const rawText = await res.text();
+        const json = JSON.parse(rawText);
+
+        el.loadingBox.classList.add('hidden');
+
+        if (json.status !== 'success') {
+          showError(json.message || 'Lỗi khi tải chi tiết tháng.');
+          return;
+        }
+
+        const list = Array.isArray(json.data) ? json.data : [];
+        if (list.length === 0) {
+          el.emptyBox.classList.remove('hidden');
+          return;
+        }
+
+        renderSummaryStrip(list);
+
+        list.forEach((item) => {
+          const card = document.createElement('div');
+          card.className = 'day-card';
+
+          const carText = Number(item.car_ride) === 1 ? 'Có' : 'Không';
+          const kmText = `${formatNumber(item.motorbike_km)} km`;
+
+          card.innerHTML = `
+            <div class="day-top">
+              <div class="day-date">${escapeHtml(formatVietnameseDate(item.work_date))}</div>
+              <div class="day-type-pill">${escapeHtml(item.work_type || 'Cả ngày')} · ${formatNumber(item.work_days)} công</div>
+            </div>
+            <div class="day-metrics">
+              <span>Tăng ca: <strong>${formatNumber(item.overtime_hours)}h</strong></span>
+              <span>Xe máy: <strong>${kmText}</strong></span>
+              <span>Ô tô: <strong>${carText}</strong></span>
+              <span>Chi hộ: <strong>${formatVND(item.expense_amount)}</strong></span>
+            </div>
+            ${item.project_name ? `<div class="day-project">Công trình: <strong>${escapeHtml(item.project_name)}</strong></div>` : ''}
+            ${item.note ? `<div class="day-note">Ghi chú: ${escapeHtml(item.note)}</div>` : ''}
+          `;
+
+          // Chạm vào 1 ngày có thể mở lại màn hình chấm công đúng ngày đó nếu cần sửa
+          if (item.work_date) {
+            card.addEventListener('click', () => {
+              localStorage.setItem('attendance_edit_date', item.work_date);
+              window.location.href = 'index.html';
+            });
+          }
+
+          el.dayList.appendChild(card);
+        });
+
+        el.dayList.classList.remove('hidden');
+      } catch (err) {
+        showError(`Không kết nối được tới API: ${err.message || err}`);
+      }
+    }
+
+    (function init() {
+      el.employeeNameText.textContent = employeeName || 'Chưa xác định';
+      el.monthYearBadge.textContent = monthYear || '--/----';
+      loadMonthlyDetails();
+    })();
+  </script>
+</body>
+</html>
