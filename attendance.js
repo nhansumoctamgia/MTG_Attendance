@@ -141,6 +141,7 @@ function initAttendancePage() {
     const type = getSelectedWorkType();
     if (type === 'Cả ngày') return 1;
     if (type === 'Sáng' || type === 'Chiều') return 0.5;
+    if (type === 'Trống việc' || type === 'Nghỉ') return 0;
     return Number(el.customWorkDays.value) || 0;
   }
 
