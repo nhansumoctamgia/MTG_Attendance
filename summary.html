@@ -251,61 +251,90 @@
       el.errorBox.classList.remove('hidden');
     }
 
-    async function loadMonthlySummary() {
-      if (!employeeName) {
-        showError('Không xác định được tên nhân viên. Vui lòng quay lại màn hình chấm công.');
-        return;
-      }
+    function formatMonthYearDisplay(val) {
+        if (!val) return '';
+        const str = String(val).trim();
 
-      const selectedYear = el.yearSelect.value;
-
-      el.loadingBox.classList.remove('hidden');
-      el.errorBox.classList.add('hidden');
-      el.emptyBox.classList.add('hidden');
-      el.summaryTable.classList.add('hidden');
-      el.summaryBody.innerHTML = '';
-
-      try {
-        const url = `${API_URL}?action=getMonthlySummary&employee_name=${encodeURIComponent(employeeName)}&year=${encodeURIComponent(selectedYear)}`;
-        const res = await fetch(url);
-        const json = await res.json();
-
-        el.loadingBox.classList.add('hidden');
-
-        if (json.status !== 'success') {
-          showError(json.message || 'Lỗi khi tải dữ liệu tổng hợp.');
-          return;
+        // Đã là MM/YYYY hoặc M/YYYY
+        const matchSlash = str.match(/^(\d{1,2})\/(\d{4})$/);
+        if (matchSlash) {
+            return `${matchSlash[1].padStart(2, '0')}/${matchSlash[2]}`;
         }
 
-        const list = Array.isArray(json.data) ? json.data : [];
-        if (list.length === 0) {
-          el.emptyBox.classList.remove('hidden');
-          return;
+        // Nếu nhận chuỗi dạng "Tue Dec 01 2026 00:00:00 GMT+0700..."
+        const d = new Date(str);
+        if (!isNaN(d.getTime())) {
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const yyyy = d.getFullYear();
+            return `${mm}/${yyyy}`;
         }
 
-        list.forEach((row) => {
-          const tr = document.createElement('tr');
-          const monthLabel = formatMonthYearDisplay(row.month_year);
-          tr.innerHTML = `
-            <td class="month-cell">${monthLabel}</td>
-            <td class="num">${formatNumber(row.total_work_days)}</td>
-            <td class="num">${formatNumber(row.total_overtime_hours)} giờ</td>
-          `;
-
-          // Sẵn sàng chuyển sang màn hình chi tiết tháng khi click
-          tr.addEventListener('click', () => {
-            const detailUrl = `detail.html?employee_name=${encodeURIComponent(employeeName)}&month_year=${encodeURIComponent(row.month_year)}`;
-            window.location.href = detailUrl;
-          });
-
-          el.summaryBody.appendChild(tr);
-        });
-
-        el.summaryTable.classList.remove('hidden');
-      } catch (err) {
-        showError('Không kết nối được tới API.');
-      }
+        return str;
     }
+
+
+    async function loadMonthlySummary() {
+        if (!employeeName) {
+            showError('Không xác định được tên nhân viên. Vui lòng quay lại màn hình chấm công.');
+            return;
+        }
+
+        const selectedYear = el.yearSelect.value;
+
+        el.loadingBox.classList.remove('hidden');
+        el.errorBox.classList.add('hidden');
+        el.emptyBox.classList.add('hidden');
+        el.summaryTable.classList.add('hidden');
+        el.summaryBody.innerHTML = '';
+
+        try {
+            const url = `${API_URL}?action=getMonthlySummary&employee_name=${encodeURIComponent(employeeName)}&year=${encodeURIComponent(selectedYear)}`;
+            const res = await fetch(url, { method: 'GET' });
+            const rawText = await res.text();
+
+            let json;
+            try {
+            json = JSON.parse(rawText);
+            } catch (parseErr) {
+            throw new Error('Phản hồi từ API không phải JSON hợp lệ.');
+            }
+
+            el.loadingBox.classList.add('hidden');
+
+            if (json.status !== 'success') {
+            showError(json.message || 'Lỗi khi tải dữ liệu tổng hợp.');
+            return;
+            }
+
+            const list = Array.isArray(json.data) ? json.data : [];
+            if (list.length === 0) {
+            el.emptyBox.classList.remove('hidden');
+            return;
+            }
+
+            list.forEach((row) => {
+            const monthLabel = formatMonthYearDisplay(row.month_year);
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="month-cell">${monthLabel}</td>
+                <td class="num">${formatNumber(row.total_work_days)}</td>
+                <td class="num">${formatNumber(row.total_overtime_hours)} giờ</td>
+            `;
+
+            tr.addEventListener('click', () => {
+                const detailUrl = `detail.html?employee_name=${encodeURIComponent(employeeName)}&month_year=${encodeURIComponent(monthLabel)}`;
+                window.location.href = detailUrl;
+            });
+
+            el.summaryBody.appendChild(tr);
+            });
+
+            el.summaryTable.classList.remove('hidden');
+        } catch (err) {
+            console.error('loadMonthlySummary error:', err);
+            showError(`Không kết nối được tới API: ${err.message || err}`);
+        }
+        }
 
     el.yearSelect.addEventListener('change', loadMonthlySummary);
 
