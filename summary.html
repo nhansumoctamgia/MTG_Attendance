@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tổng hợp công hàng tháng</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1a73e8;
+      --primary-hover: #1557b0;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --error-bg: #fef2f2;
+      --error-text: #991b1b;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    }
+
+    .header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 19px;
+    }
+
+    .btn-back {
+      padding: 7px 12px;
+      background: #f3f4f6;
+      color: var(--text);
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-back:hover {
+      background: #e5e7eb;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .emp-info {
+      font-size: 14px;
+    }
+
+    .emp-info span {
+      color: var(--muted);
+      display: block;
+      font-size: 12px;
+    }
+
+    .emp-info strong {
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .year-select {
+      padding: 7px 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      background: #fff;
+      color: var(--text);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    thead th {
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 700;
+      text-align: left;
+      padding: 11px 10px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    thead th.num,
+    tbody td.num {
+      text-align: right;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    tbody tr:hover {
+      background: #eff6ff;
+    }
+
+    tbody td {
+      padding: 12px 10px;
+    }
+
+    .month-cell {
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .state-box {
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .error-box {
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--error-bg);
+      color: var(--error-text);
+      font-size: 14px;
+      margin-top: 10px;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-bar">
+      <h1>Tổng hợp hàng tháng</h1>
+      <button type="button" id="backBtn" class="btn-back">← Chấm công</button>
+    </div>
+
+    <div class="meta-row">
+      <div class="emp-info">
+        <span>Nhân viên</span>
+        <strong id="employeeNameText">---</strong>
+      </div>
+      <div>
+        <select id="yearSelect" class="year-select" aria-label="Chọn năm"></select>
+      </div>
+    </div>
+
+    <div id="loadingBox" class="state-box">Đang tải dữ liệu tổng hợp...</div>
+    <div id="errorBox" class="error-box hidden"></div>
+    <div id="emptyBox" class="state-box hidden">Chưa có dữ liệu chấm công trong năm này.</div>
+
+    <table id="summaryTable" class="hidden">
+      <thead>
+        <tr>
+          <th>Tháng</th>
+          <th class="num">Tổng số công</th>
+          <th class="num">Tổng giờ tăng ca</th>
+        </tr>
+      </thead>
+      <tbody id="summaryBody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbz4ndlE46ikacgrWdhT-4PwQPDCh8JwSS_83PgM8LupiphixTDU9FdFMUdYkJGZXz_z/exec';
+    const params = new URLSearchParams(window.location.search);
+    const employeeName = (
+      params.get('employee_name') ||
+      localStorage.getItem('attendance_employee_name') ||
+      ''
+    ).trim();
+
+    const el = {
+      backBtn: document.getElementById('backBtn'),
+      employeeNameText: document.getElementById('employeeNameText'),
+      yearSelect: document.getElementById('yearSelect'),
+      loadingBox: document.getElementById('loadingBox'),
+      errorBox: document.getElementById('errorBox'),
+      emptyBox: document.getElementById('emptyBox'),
+      summaryTable: document.getElementById('summaryTable'),
+      summaryBody: document.getElementById('summaryBody')
+    };
+
+    // Quay lại trang trước (nếu mở trực tiếp thì về index.html)
+    el.backBtn.addEventListener('click', () => {
+      if (window.history.length > 1) {
+        window.history.back();
+      } else {
+        window.location.href = 'index.html';
+      }
+    });
+
+    function initYearOptions() {
+      const currentYear = new Date().getFullYear();
+      const years = [currentYear, currentYear - 1, currentYear + 1];
+      years.forEach((y) => {
+        const opt = document.createElement('option');
+        opt.value = String(y);
+        opt.textContent = `Năm ${y}`;
+        if (y === currentYear) opt.selected = true;
+        el.yearSelect.appendChild(opt);
+      });
+    }
+
+    function formatNumber(val) {
+      const num = Number(val) || 0;
+      return Number.isInteger(num) ? String(num) : String(Number(num.toFixed(2)));
+    }
+
+    function showError(msg) {
+      el.loadingBox.classList.add('hidden');
+      el.summaryTable.classList.add('hidden');
+      el.emptyBox.classList.add('hidden');
+      el.errorBox.textContent = msg;
+      el.errorBox.classList.remove('hidden');
+    }
+
+    async function loadMonthlySummary() {
+      if (!employeeName) {
+        showError('Không xác định được tên nhân viên. Vui lòng quay lại màn hình chấm công.');
+        return;
+      }
+
+      const selectedYear = el.yearSelect.value;
+
+      el.loadingBox.classList.remove('hidden');
+      el.errorBox.classList.add('hidden');
+      el.emptyBox.classList.add('hidden');
+      el.summaryTable.classList.add('hidden');
+      el.summaryBody.innerHTML = '';
+
+      try {
+        const url = `${API_URL}?action=getMonthlySummary&employee_name=${encodeURIComponent(employeeName)}&year=${encodeURIComponent(selectedYear)}`;
+        const res = await fetch(url);
+        const json = await res.json();
+
+        el.loadingBox.classList.add('hidden');
+
+        if (json.status !== 'success') {
+          showError(json.message || 'Lỗi khi tải dữ liệu tổng hợp.');
+          return;
+        }
+
+        const list = Array.isArray(json.data) ? json.data : [];
+        if (list.length === 0) {
+          el.emptyBox.classList.remove('hidden');
+          return;
+        }
+
+        list.forEach((row) => {
+          const tr = document.createElement('tr');
+          const monthLabel = formatMonthYearDisplay(row.month_year);
+          tr.innerHTML = `
+            <td class="month-cell">${monthLabel}</td>
+            <td class="num">${formatNumber(row.total_work_days)}</td>
+            <td class="num">${formatNumber(row.total_overtime_hours)} giờ</td>
+          `;
+
+          // Sẵn sàng chuyển sang màn hình chi tiết tháng khi click
+          tr.addEventListener('click', () => {
+            const detailUrl = `detail.html?employee_name=${encodeURIComponent(employeeName)}&month_year=${encodeURIComponent(row.month_year)}`;
+            window.location.href = detailUrl;
+          });
+
+          el.summaryBody.appendChild(tr);
+        });
+
+        el.summaryTable.classList.remove('hidden');
+      } catch (err) {
+        showError('Không kết nối được tới API.');
+      }
+    }
+
+    el.yearSelect.addEventListener('change', loadMonthlySummary);
+
+    (function init() {
+      el.employeeNameText.textContent = employeeName || 'Chưa xác định';
+      initYearOptions();
+      loadMonthlySummary();
+    })();
+  </script>
+</body>
+</html>

@@ -40,10 +40,34 @@
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
     }
 
+    .header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 12px;
+    }
+
     h1 {
-      margin: 0 0 16px;
+      margin: 0;
       font-size: 20px;
-      text-align: center;
+    }
+
+    .btn-summary {
+      padding: 8px 14px;
+      background: #eef4ff;
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-summary:hover {
+      background: #dbeafe;
     }
 
     .form-group {
@@ -63,12 +87,16 @@
     select,
     textarea {
       width: 100%;
+      max-width: 100%;
       padding: 10px 12px;
       border: 1px solid var(--border);
       border-radius: 8px;
       font-size: 15px;
       background: #fff;
       color: var(--text);
+      box-sizing: border-box;
+      -webkit-appearance: none;
+      appearance: none;
     }
 
     .employee-name-display {
@@ -201,7 +229,10 @@
 </head>
 <body>
   <div class="container">
-    <h1>Chấm công</h1>
+    <div class="header-bar">
+      <h1>Chấm công</h1>
+      <button type="button" id="summaryBtn" class="btn-summary">Tổng hợp</button>
+    </div>
 
     <form id="attendanceForm">
       <!-- Tên nhân viên -->
@@ -297,10 +328,11 @@
 
   <script>
     const EMPLOYEE_NAME = 'Nguyễn Thành Đô';
-
     const API_URL = 'https://script.google.com/macros/s/AKfycbxMmfUzlR1FEtjAMSRDyhX4sMmB0CvFoA_xN0wVrNcAw1BONpg4FC0sG6SQK_S4cSx9/exec';
+
     const el = {
       form: document.getElementById('attendanceForm'),
+      summaryBtn: document.getElementById('summaryBtn'),
       employeeNameDisplay: document.getElementById('employeeNameDisplay'),
       workDate: document.getElementById('workDate'),
       loadingDateText: document.getElementById('loadingDateText'),
@@ -316,7 +348,12 @@
       statusBanner: document.getElementById('statusBanner')
     };
 
-    // Lấy ngày hôm nay theo múi giờ máy (YYYY-MM-DD)
+    // Chuyển sang màn hình Tổng hợp và truyền tên nhân viên
+    el.summaryBtn.addEventListener('click', () => {
+      localStorage.setItem('attendance_employee_name', EMPLOYEE_NAME);
+      window.location.href = `summary.html?employee_name=${encodeURIComponent(EMPLOYEE_NAME)}`;
+    });
+
     function getTodayISO() {
       const now = new Date();
       const year = now.getFullYear();
@@ -325,13 +362,11 @@
       return `${year}-${month}-${day}`;
     }
 
-    // Format số thành tiền tệ VNĐ (VD: 250000 -> "250.000 ₫")
     function formatVND(num) {
       const n = Number(num) || 0;
       return new Intl.NumberFormat('vi-VN').format(n) + ' ₫';
     }
 
-    // Chuyển chuỗi tiền tệ VNĐ về số nguyên (VD: "250.000 ₫" -> 250000)
     function parseVND(str) {
       const digits = String(str || '').replace(/\D/g, '');
       return digits ? Number(digits) : 0;
@@ -383,7 +418,6 @@
       return Number(el.customWorkDays.value) || 0;
     }
 
-    // Điền giá trị mặc định vào form
     function resetToDefaultForm(workDateValue) {
       el.workDate.value = workDateValue;
       setWorkType('Cả ngày', 1);
@@ -395,13 +429,10 @@
       el.note.value = '';
     }
 
-    // Đổ dữ liệu đã có lên form
     function fillFormWithData(data) {
-      el.workDate.value = data.work_date || el.workDate.value;
       setWorkType(data.work_type || 'Cả ngày', data.work_days);
       el.overtimeHours.value = data.overtime_hours ?? 0;
 
-      // Nếu công trình cũ không còn trong danh sách active thì thêm tạm option để vẫn hiển thị đúng
       if (data.project_name) {
         const existsOption = Array.from(el.projectName.options).some(
           (opt) => opt.value === data.project_name
@@ -423,7 +454,6 @@
       el.note.value = data.note || '';
     }
 
-    // Tải danh sách công trình cho dropdown
     async function loadProjects() {
       try {
         const res = await fetch(`${API_URL}?action=getProjects`);
@@ -442,7 +472,6 @@
       }
     }
 
-    // API 1: Lấy thông tin ngày chấm công
     async function fetchAttendanceByDate() {
       const emp = EMPLOYEE_NAME;
       const dateVal = el.workDate.value;
@@ -474,7 +503,6 @@
       }
     }
 
-    // API 2: Gửi dữ liệu form lên lưu
     async function handleSave(e) {
       e.preventDefault();
       hideStatus();
@@ -511,7 +539,6 @@
       el.saveBtn.textContent = 'Đang lưu...';
 
       try {
-        // Dùng text/plain để tránh CORS preflight khi gọi Google Apps Script
         const res = await fetch(API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -532,7 +559,6 @@
       }
     }
 
-    // Sự kiện thay đổi "Thời gian làm"
     document.querySelectorAll('input[name="workType"]').forEach((radio) => {
       radio.addEventListener('change', () => {
         if (radio.value === 'Khác') {
@@ -544,13 +570,8 @@
       });
     });
 
-    // Sự kiện đổi ngày -> gọi API 1
     el.workDate.addEventListener('change', fetchAttendanceByDate);
 
-    // Đổi tên nhân viên xong -> nếu đã chọn ngày thì tải lại theo tên mới
-    // (đã bỏ vì tên được hardcode)
-
-    // Format tiền tệ VNĐ khi người dùng nhập
     el.expenseAmount.addEventListener('input', () => {
       const rawNum = parseVND(el.expenseAmount.value);
       el.expenseAmount.value = formatVND(rawNum);
@@ -558,7 +579,6 @@
 
     el.form.addEventListener('submit', handleSave);
 
-    // Khởi tạo khi mở trang
     (async function init() {
       el.employeeNameDisplay.textContent = EMPLOYEE_NAME;
       el.workDate.value = getTodayISO();
