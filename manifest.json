@@ -1,7 +1,6 @@
 {
   "name": "MTG Chấm công",
   "short_name": "MTG",
-  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f4f6f9",
